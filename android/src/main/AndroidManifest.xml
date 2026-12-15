@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNVERIFIED: builds into the AAR (-PwithAndroid=true) but has not run on a device. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: needed to show pushes; request it with MsgmcpPushPermission. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- An app with its own FirebaseMessagingService removes this entry with tools:node="remove"
+             and forwards onNewToken / onMessageReceived to MsgmcpPushDelegate. -->
+        <service
+            android:name="com.msgmcp.cdp.android.push.MsgmcpFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Invisible: posts the opened receipt, then opens the link, deep link, app or consent screen.
+             The intent filter takes the FCM click_action of a push the system drew (`system` display
+             mode). FCM's click intent is a PendingIntent of this app, so the activity stays
+             unexported: other apps cannot start it. An app that routes these taps itself removes the
+             filter here and calls MsgmcpPushAndroid.handleLaunchIntent from its own activity. -->
+        <activity
+            android:name="com.msgmcp.cdp.android.push.MsgmcpPushTrampolineActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.msgmcp.push.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.msgmcp.cdp.android.push.MsgmcpConsentActivity"
+            android:exported="false"
+            android:label="@string/msgmcp_consent_title" />
+
+        <receiver
+            android:name="com.msgmcp.cdp.android.push.MsgmcpPushDismissReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

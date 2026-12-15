@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the SDK consent screen. The consent wording itself (광고성 정보 수신 동의 (앱 푸시) or
+     the app's PushConfig.consentWording) is not here: it is hashed into the consent proof, so it
+     comes from PushConsentWording and a resource overlay cannot change it. -->
+<resources>
+    <string name="msgmcp_consent_title">광고성 정보 수신 동의</string>
+    <string name="msgmcp_consent_ad_switch">앱 푸시 광고 수신</string>
+    <string name="msgmcp_consent_night_switch">야간(21시~08시) 광고 수신</string>
+    <string name="msgmcp_consent_revoke_note">수신 동의는 언제든지 이 화면에서 무료로 철회할 수 있습니다.</string>
+    <string name="msgmcp_consent_save">저장</string>
+    <string name="msgmcp_consent_result_title">처리 결과</string>
+    <string name="msgmcp_consent_result_ok">확인</string>
+</resources>
