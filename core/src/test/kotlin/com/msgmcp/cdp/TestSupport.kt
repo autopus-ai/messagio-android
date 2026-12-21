@@ -105,7 +105,8 @@ class Harness(
     val callbacks: RecordingCallbacks = RecordingCallbacks(),
     val random: Double = 0.5,
 ) {
-    fun config() = MsgmcpConfig(
+    fun config(productAnalytics: Boolean = false) = MsgmcpConfig(
+        productAnalytics = productAnalytics,
         publishableKey = TEST_KEY,
         baseUrl = "https://ingest.test/",
         device = DeviceContext(appId = "com.example.app", appVersion = "1.2.3", osVersion = "14", locale = "ko-KR", timezone = "Asia/Seoul"),
@@ -119,7 +120,7 @@ class Harness(
         callbacks = callbacks,
     )
 
-    fun client() = MsgmcpCdp(config())
+    fun client(productAnalytics: Boolean = false) = MsgmcpCdp(config(productAnalytics))
 
     fun nowSeconds() = scheduler.now / 1000
 }

@@ -16,7 +16,8 @@ class MsgmcpCdp(internal val config: MsgmcpConfig) {
 
     private val lock = Any()
     private val queue = EventQueue(config.queueStore)
-    private val flusher = Flusher(config, queue, ::sendableToken, ::forgetToken)
+    private val flusher = Flusher(config, queue, lock, ::sendableToken, ::forgetToken)
+    private var product = ProductSession()
     private var consent: Consent
     private var anonymousId: String
     private var token: String?
@@ -43,6 +44,25 @@ class MsgmcpCdp(internal val config: MsgmcpConfig) {
 
     /** Items waiting to be sent. */
     internal val queuedCount: Int get() = queue.size()
+
+    /** Signal foreground entry. The Android wrapper does this automatically. */
+    fun appOpened() = productSignal(ProductSignal.OPENED)
+
+    /** Signal background entry, before the host flushes its queue. */
+    fun appBackgrounded() = productSignal(ProductSignal.BACKGROUNDED)
+
+    /** Pass a stable route slug defined by the app, never a URL or a screen title. */
+    fun screenViewed(key: String) = productSignal(ProductSignal.SCREEN, key)
+
+    /** Pass a stable control slug defined by the app, never user-entered or visible text. */
+    fun elementClicked(key: String) = productSignal(ProductSignal.CLICK, key)
+
+    private fun productSignal(signal: ProductSignal, key: String = "") {
+        synchronized(lock) {
+            if (!config.productAnalytics || consent != Consent.GRANTED) return
+            product.record(signal, key, config.clock.nowMs(), ::track)
+        }
+    }
 
     /** Queues a track event. Invalid input is dropped and reported through the callbacks. */
     fun track(event: String, properties: Map<String, Any?> = emptyMap()) {
@@ -88,6 +108,7 @@ class MsgmcpCdp(internal val config: MsgmcpConfig) {
                 token?.let { config.tokenStore.save(it) }
                 queue.makeDurable()
             } else {
+                product = ProductSession()
                 consent = Consent.DENIED
                 kv.put(KEY_CONSENT, "denied")
                 kv.remove(KEY_ANONYMOUS_ID)
@@ -115,6 +136,8 @@ class MsgmcpCdp(internal val config: MsgmcpConfig) {
      */
     fun reset() {
         synchronized(lock) {
+            flusher.invalidate()
+            product = ProductSession()
             token = null
             config.tokenStore.clear()
             anonymousId = newAnonymousId()

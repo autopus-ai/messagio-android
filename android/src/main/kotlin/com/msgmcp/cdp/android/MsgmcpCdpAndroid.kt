@@ -31,6 +31,7 @@ object MsgmcpCdpAndroid {
         baseUrl: String,
         callbacks: MsgmcpCallbacks = object : MsgmcpCallbacks {},
         tokenStore: TokenStore? = null,
+        productAnalytics: Boolean = false,
     ): MsgmcpCdp {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -46,14 +47,11 @@ object MsgmcpCdpAndroid {
             keyValueStore = SharedPreferencesKeyValueStore(prefs),
             tokenStore = tokenStore ?: SharedPreferencesTokenStore(prefs),
             callbacks = callbacks,
+            productAnalytics = productAnalytics,
         )
         val client = MsgmcpCdp(config)
         // addObserver must run on the main thread; Application.onCreate already does.
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) {
-                client.flush()
-            }
-        })
+        ProcessLifecycleOwner.get().lifecycle.addObserver(ProductLifecycle(client))
         return client
     }
 
@@ -61,5 +59,14 @@ object MsgmcpCdpAndroid {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     } catch (_: PackageManager.NameNotFoundException) {
         null
+    }
+}
+
+internal class ProductLifecycle(private val client: MsgmcpCdp) : DefaultLifecycleObserver {
+    override fun onStart(owner: LifecycleOwner) = client.appOpened()
+
+    override fun onStop(owner: LifecycleOwner) {
+        client.appBackgrounded()
+        client.flush()
     }
 }

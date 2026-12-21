@@ -50,6 +50,8 @@ class MsgmcpConfig(
     val flushIntervalMs: Long = Limits.FLUSH_INTERVAL_MS,
     val flushAtItems: Int = Limits.FLUSH_AT_ITEMS,
     val libraryVersion: String = MsgmcpCdp.LIBRARY_VERSION,
+    /** Opt-in lifecycle, screen and click signals. Requires granted analytics consent. */
+    val productAnalytics: Boolean = false,
 ) {
     init {
         require(PUBLISHABLE_KEY.matches(publishableKey)) { "publishableKey must look like pk_<32 hex>" }

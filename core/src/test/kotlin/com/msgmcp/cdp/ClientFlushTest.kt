@@ -156,4 +156,47 @@ class ClientFlushTest {
         h.scheduler.runDue()
         assertEquals("event_name_blocked", h.callbacks.errors.single().code)
     }
+
+    @Test
+    fun `privacy boundary during first request stops later batches`() {
+        for (boundary in listOf("none", "withdrawal", "reset", "regrant")) {
+            val (h, client) = granted()
+            repeat(131) { client.track("prior") }
+            h.transport.script.addLast {
+                when (boundary) {
+                    "withdrawal" -> client.setConsent(false)
+                    "reset" -> client.reset()
+                    "regrant" -> {
+                        client.setConsent(false)
+                        client.setConsent(true)
+                    }
+                }
+                HttpResponse(200, FakeTransport.OK_BODY)
+            }
+            h.scheduler.runDue()
+            val prior = if (boundary == "none") 131 else 100
+            assertEquals(prior, h.transport.items().count { it.string("event") == "prior" }, boundary)
+            if (boundary == "withdrawal") client.setConsent(true)
+            client.track("fresh")
+            client.flush()
+            h.scheduler.runDue()
+            assertEquals(prior, h.transport.items().count { it.string("event") == "prior" }, boundary)
+            assertEquals("fresh", h.transport.items().last().string("event"))
+        }
+    }
+
+    @Test
+    fun `stale retry response must not delay the new identity`() {
+        val (h, client) = granted()
+        client.track("prior")
+        h.transport.script.addLast {
+            client.reset()
+            client.track("fresh")
+            HttpResponse(429, "{}", "60")
+        }
+        client.flush()
+        h.scheduler.runDue()
+        h.scheduler.advance(Limits.FLUSH_INTERVAL_MS)
+        assertEquals(listOf("prior", "fresh"), h.transport.items().map { it.string("event") })
+    }
 }
